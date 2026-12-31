@@ -431,7 +431,18 @@
             <span id="card-player-token" class="flex items-center justify-center w-14 h-14 text-3xl bg-white text-slate-900 rounded-2xl absolute -top-5 -left-5 -rotate-6">🎩</span>
             <div id="card-modal-player" class="bg-sky-500/90 px-4 py-2.5 text-center font-display text-lg font-black text-white">Jugador</div>
             <div id="card-back-view" class="p-6 flex justify-center"><div id="card-back-box" class="w-full max-w-[300px] aspect-[16/10] rounded-md border-[6px] border-white flex items-center justify-center bg-orange-600"><span id="card-back-symbol" class="font-display font-black text-7xl text-white">?</span></div></div>
-            <div id="card-front-view" class="hidden p-6"><div class="bg-white text-slate-900 rounded-xl border-4 border-double border-slate-800 p-5 flex items-center justify-between gap-4"><div class="flex-1 text-center space-y-2"><p id="card-modal-deck" class="font-display text-xs font-black uppercase">FORTUNA</p><p id="card-modal-text" class="text-sm font-extrabold uppercase"></p></div><div id="card-modal-icon" class="text-5xl">🎩</div></div></div>
+            <div id="card-front-view" class="hidden p-6">
+                <div class="bg-white text-slate-900 rounded-xl border-4 border-double border-slate-800 p-4 sm:p-5 flex items-center justify-between gap-4 min-h-[160px]">
+                    <div class="flex-1 text-center space-y-2">
+                        <p id="card-modal-deck" class="font-display text-xs font-black uppercase tracking-wider text-slate-500">FORTUNA</p>
+                        <p id="card-modal-text" class="text-sm font-extrabold uppercase leading-snug"></p>
+                    </div>
+                    <div class="w-28 h-28 sm:w-32 sm:h-32 shrink-0 flex items-center justify-center bg-slate-100 rounded-lg border border-slate-200 overflow-hidden p-1.5">
+                        <img id="card-modal-image" src="" alt="Ilustración de la carta" class="hidden w-full h-full object-contain grayscale contrast-125" />
+                        <div id="card-modal-icon" class="text-5xl grayscale">🎩</div>
+                    </div>
+                </div>
+            </div>
             <div class="border-t border-white/25"><button id="card-modal-reveal-btn" type="button" class="w-full bg-green-600 hover:bg-green-500 text-white font-display font-black py-3">🃏 Desvelar carta</button><button id="card-modal-ok-btn" type="button" class="hidden w-full bg-emerald-500 text-slate-950 font-display font-black py-3">Aceptar</button></div>
         </div>
     </div>
@@ -645,7 +656,7 @@
         const CHEST_CARDS = [
             { text: 'Avanzá hasta la SALIDA (cobrás $200).', action: 'move', target: 0 },
             { text: 'Error bancario a tu favor: cobrás $200.', action: 'cash', amount: 200 },
-            { text: 'Honorarios médicos: pagás $50.', action: 'cash', amount: -50 },
+            { text: 'La nona se cayó por las escaleras, cuota médica: $50.', action: 'cash', amount: -50, image: 'img/Arca_3.jpg', sound: 'audio/Arca_3.mp3' },
             { text: 'Venta de acciones: cobrás $50.', action: 'cash', amount: 50 },
             { text: '¡Salís gratis de la cárcel! Guardá esta carta.', action: 'jailcard' },
             { text: 'Andá directo a la cárcel. No cobrás $200.', action: 'gotojail' },
@@ -711,6 +722,17 @@
             return audioCtx;
         }
         function getEffectiveVolume() { return isMuted ? 0 : Math.max(0, Math.min(1, masterVolume)); }
+        function playCustomCardSound(soundPath) {
+            const vol = getEffectiveVolume();
+            if (vol <= 0.001) return;
+            if (soundPath && typeof soundPath === 'string') {
+                const audio = new Audio(soundPath);
+                audio.volume = vol;
+                audio.play().catch(() => playSfx('card'));
+            } else {
+                playSfx('card');
+            }
+        }
         function shuffleArray(arr) {
             const copy = [...arr];
             for (let i = copy.length - 1; i > 0; i--) {
@@ -1227,8 +1249,19 @@
                 backView.classList.remove('hidden'); frontView.classList.add('hidden'); revealBtn.classList.remove('hidden'); okBtn.classList.add('hidden');
                 document.getElementById('card-modal-deck').textContent = deckLabel;
                 document.getElementById('card-modal-text').textContent = card.text;
-                document.getElementById('card-modal-icon').textContent = card.action === 'gotojail' ? '👮🏻‍♂️' : card.action === 'jailcard' ? '🎟️' : (card.amount || 0) >= 0 ? '💵' : '💸';
-                revealBtn.onclick = () => { playSfx('card'); backView.classList.add('hidden'); frontView.classList.remove('hidden'); revealBtn.classList.add('hidden'); okBtn.classList.remove('hidden'); };
+                const imgEl = document.getElementById('card-modal-image');
+                const iconEl = document.getElementById('card-modal-icon');
+                if (card.image && imgEl && iconEl) {
+                    imgEl.src = card.image;
+                    imgEl.classList.remove('hidden');
+                    iconEl.classList.add('hidden');
+                } else if (imgEl && iconEl) {
+                    imgEl.src = '';
+                    imgEl.classList.add('hidden');
+                    iconEl.classList.remove('hidden');
+                    iconEl.textContent = card.action === 'gotojail' ? '👮🏻‍♂️' : card.action === 'jailcard' ? '🎟️' : (card.amount || 0) >= 0 ? '💵' : '💸';
+                }
+                revealBtn.onclick = () => { playCustomCardSound(card.sound); backView.classList.add('hidden'); frontView.classList.remove('hidden'); revealBtn.classList.add('hidden'); okBtn.classList.remove('hidden'); };
                 okBtn.onclick = async () => { modal.classList.add('hidden'); modal.classList.remove('flex'); if (typeof onAccept === 'function') await onAccept(); resolve(); };
                 modal.classList.remove('hidden'); modal.classList.add('flex');
             });
